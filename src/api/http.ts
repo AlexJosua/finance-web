@@ -15,10 +15,15 @@ export function clearStoredToken(): void {
   localStorage.removeItem(TOKEN_KEY)
 }
 
+const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+const baseURL = String(rawBaseUrl).trim().replace(/\/$/, '')
+
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
+  baseURL,
   headers: {
     'Content-Type': 'application/json',
+    // Required for ngrok free tunnels so the browser gets API JSON, not the warning page.
+    'ngrok-skip-browser-warning': 'true',
   },
 })
 
@@ -33,6 +38,7 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Only treat real 401 responses as auth failure (not network/CORS errors).
     if (error.response?.status === 401) {
       clearStoredToken()
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {

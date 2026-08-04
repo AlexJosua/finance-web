@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from 'axios'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import ConfirmModal from './ConfirmModal.vue'
@@ -79,9 +80,12 @@ onMounted(async () => {
   if (auth.isAuthenticated && !auth.user) {
     try {
       await auth.fetchProfile()
-    } catch {
-      auth.logout()
-      router.push({ name: 'login' })
+    } catch (err) {
+      // Network/CORS failures should not wipe the session; only real 401s.
+      if (axios.isAxiosError(err) && err.response?.status === 401) {
+        auth.logout()
+        router.push({ name: 'login' })
+      }
     }
   }
 })
